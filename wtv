@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>wTVision - O Herói dos Bastidores (Preto, Branco e Azul)</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #000000; /* Fundo Preto Absoluto */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin-top: 50px;
+            color: #ffffff; /* Texto Branco */
+        }
+
+        #game-board {
+            width: 700px;
+            height: 250px;
+            /* Gradiente Preto para Azul Escuro */
+            background: linear-gradient(to bottom, #000000 0%, #001f3f 100%);
+            border: 4px solid #ffffff; /* Borda Branca */
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            /* Brilho Azul s subtil */
+            box-shadow: 0 10px 30px rgba(0, 123, 255, 0.3);
+            border-bottom: 15px solid #ffffff; /* Chão Branco */
+        }
+
+        #operador {
+            font-size: 50px;
+            position: absolute;
+            top: 155px;
+            left: 50px;
+            user-select: none;
+            z-index: 2;
+        }
+
+        .saltar {
+            animation: animacaoSalto 0.5s cubic-bezier(0.1, 0.9, 0.2, 1);
+        }
+
+        @keyframes animacaoSalto {
+            0% { top: 155px; }
+            40% { top: 40px; } 
+            50% { top: 40px; }
+            60% { top: 45px; }
+            100% { top: 155px; }
+        }
+
+        #obstaculo {
+            font-size: 50px;
+            position: absolute;
+            top: 155px;
+            left: 700px;
+            user-select: none;
+            animation: moverObstaculo 1.5s infinite linear;
+            z-index: 1;
+        }
+
+        @keyframes moverObstaculo {
+            0% { left: 700px; }
+            100% { left: -80px; }
+        }
+
+        #score-container {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #007bff; /* Destaque de Pontuação em Azul */
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        #game-over {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9); /* Fundo Game Over Preto quase opaco */
+            color: #ffffff;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 10;
+        }
+
+        #game-over h2 { 
+            color: #007bff; /* Título em Azul */
+            margin-bottom: 5px; 
+            font-size: 32px; 
+        }
+        #game-over p { 
+            max-width: 80%; 
+            line-height: 1.5; 
+            margin-bottom: 20px; 
+            color: #ffffff;
+        }
+        
+        button {
+            padding: 10px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #007bff; /* Botão Azul */
+            color: #ffffff; /* Texto do Botão Branco */
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover { 
+            background-color: #0056b3; /* Azul mais escuro no hover */
+            transform: scale(1.05); 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="score-container">⚪ EM DIRETO: <span id="score">0</span>s</div>
+
+    <div id="game-board" onclick="saltar()">
+        <div id="operador">👨‍💻</div>
+        <div id="obstaculo">⚽</div>
+        
+        <div id="game-over">
+            <h2>EMISSÃO CAIU! 📺</h2>
+            <p>Choque na emissão!<br><br><i>Fun Fact: A wTVision desenvolve soluções tecnológicas e gráficos em tempo real para transmissões desportivas, colaborando com organizações e competições de referência como a FIFA, a UEFA e a La Liga</i></p>
+            <button onclick="reiniciarJogo()">Recuperar Emissão</button>
+        </div>
+    </div>
+    
+    <p style="color: #aaaaaa; margin-top: 15px; font-size: 14px;"><b>Regra:</b> Salta os projetos no chão (Barra de Espaço ou Clique), mas <b>NÃO</b> saltes se eles vierem a voar!</p>
+
+    <script>
+        const operador = document.getElementById("operador");
+        const obstaculo = document.getElementById("obstaculo");
+        const scoreElement = document.getElementById("score");
+        const gameOverScreen = document.getElementById("game-over");
+        
+        let score = 0;
+        let isGameOver = false;
+        let loopColisao;
+
+        const projetos = ["⚽", "🏀", "🤵‍♂️", "🎙️", "📺"];
+
+        obstaculo.addEventListener("animationiteration", () => {
+            obstaculo.innerHTML = projetos[Math.floor(Math.random() * projetos.length)];
+            
+            if (Math.random() < 0.60) {
+                obstaculo.style.top = "155px"; 
+            } else {
+                obstaculo.style.top = "70px"; 
+            }
+        });
+
+        function saltar() {
+            if (isGameOver) return;
+
+            if (operador.classList != "saltar") {
+                operador.classList.add("saltar");
+                setTimeout(function() {
+                    operador.classList.remove("saltar");
+                }, 500);
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if(event.code === 'Space') {
+                event.preventDefault();
+                saltar();
+            }
+        });
+
+        function iniciarLoop() {
+            loopColisao = setInterval(function() {
+                let opRect = operador.getBoundingClientRect();
+                let obRect = obstaculo.getBoundingClientRect();
+
+                let margem = 15; 
+
+                if (
+                    opRect.right - margem > obRect.left + margem &&
+                    opRect.left + margem < obRect.right - margem &&
+                    opRect.bottom - margem > obRect.top + margem &&
+                    opRect.top + margem < obRect.bottom - margem
+                ) {
+                    isGameOver = true;
+                    obstaculo.style.animation = "none";
+                    obstaculo.style.display = "none";
+                    gameOverScreen.style.display = "flex";
+                    clearInterval(loopColisao);
+                } else {
+                    score++;
+                    scoreElement.innerHTML = Math.floor(score / 10);
+                }
+            }, 10);
+        }
+
+        function reiniciarJogo() {
+            isGameOver = false;
+            gameOverScreen.style.display = "none";
+            obstaculo.style.display = "block";
+            obstaculo.style.animation = "moverObstaculo 1.5s infinite linear";
+            score = 0;
+            scoreElement.innerHTML = 0;
+            
+            obstaculo.innerHTML = projetos[0];
+            obstaculo.style.top = "155px";
+            
+            iniciarLoop();
+        }
+
+        iniciarLoop();
+    </script>
+</body>
+</html>
